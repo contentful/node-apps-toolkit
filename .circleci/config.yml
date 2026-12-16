@@ -79,7 +79,7 @@ workflows:
             - vault
           matrix:
             parameters:
-              node-version: ["20", "22", "24"]
+              node-version: ["24"]
       - lint-commits:
           context:
             - vault
