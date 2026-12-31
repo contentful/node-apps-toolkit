@@ -1,3 +1,21 @@
+# [5.0.0](https://github.com/contentful/node-apps-toolkit/compare/v4.1.0...v5.0.0) (2026-12-31)
+
+
+### Bug Fixes
+
+* cache app access tokens for their lifetime, not milliseconds ([#897](https://github.com/contentful/node-apps-toolkit/issues/897)) ([18ec94c](https://github.com/contentful/node-apps-toolkit/commit/18ec94c97a35a4ae598f7976050a3a8744fdf5e2)), closes [#736](https://github.com/contentful/node-apps-toolkit/issues/736)
+
+
+* chore!: [AIS-1429] hold new dependency releases for 2 days (#888) ([62eea4e](https://github.com/contentful/node-apps-toolkit/commit/62eea4ed156e141b770b69e91a8ceb8755883861)), closes [#888](https://github.com/contentful/node-apps-toolkit/issues/888)
+
+
+### BREAKING CHANGES
+
+* Node versions older than 24.22.2 are no longer supported.
+Consumers on Node 20 or 22 must upgrade.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+
 # [4.1.0](https://github.com/contentful/node-apps-toolkit/compare/v4.0.1...v4.1.0) (2026-09-09)
 
 
