@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import * as fs from 'fs'
 import * as path from 'path'
 
@@ -106,6 +106,67 @@ describe('getManagementToken', () => {
     const secondResult = await getManagementToken(PRIVATE_KEY, optionsWithCaching)
     expect(secondResult).toBe(mockToken)
     expect(post.calledTwice).toBe(true)
+  })
+
+  describe('cache lifetime', () => {
+    const optionsWithCaching = { ...DEFAULT_OPTIONS, reuseToken: true }
+
+    const setup = (expiresIn: string) => {
+      const post = sinon.stub()
+      post.resolves({
+        statusCode: 201,
+        body: JSON.stringify({ token: sign({ a: 'b' }, 'a-secret-key', { expiresIn }) }),
+      })
+      const getManagementToken = createGetManagementToken(
+        noop as unknown as Logger,
+        { post } as unknown as HttpClient,
+        new LRUCache({ max: 10 }),
+      )
+      return { post, getManagementToken }
+    }
+
+    beforeEach(() => {
+      // lru-cache holds the real performance object, which fake timers swap out rather than patch
+      vi.spyOn(performance, 'now').mockImplementation(() => Date.now())
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+      vi.useRealTimers()
+    })
+
+    it('reuses the token for most of its lifetime', async () => {
+      const { post, getManagementToken } = setup('10 minutes')
+
+      await getManagementToken(PRIVATE_KEY, optionsWithCaching)
+      vi.advanceTimersByTime(5 * 60 * 1000)
+      await getManagementToken(PRIVATE_KEY, optionsWithCaching)
+      vi.advanceTimersByTime((10 * 60 - 5 * 60 - 11) * 1000)
+      await getManagementToken(PRIVATE_KEY, optionsWithCaching)
+
+      expect(post.callCount).toBe(1)
+    })
+
+    it('mints a new token once inside the safety margin before expiry', async () => {
+      const { post, getManagementToken } = setup('10 minutes')
+
+      await getManagementToken(PRIVATE_KEY, optionsWithCaching)
+      vi.advanceTimersByTime((10 * 60 - 9) * 1000)
+      await getManagementToken(PRIVATE_KEY, optionsWithCaching)
+
+      expect(post.callCount).toBe(2)
+    })
+
+    it('does not cache a token that expires within the safety margin', async () => {
+      const { post, getManagementToken } = setup('10 seconds')
+
+      await getManagementToken(PRIVATE_KEY, optionsWithCaching)
+      vi.advanceTimersByTime(60 * 60 * 1000)
+      await getManagementToken(PRIVATE_KEY, optionsWithCaching)
+
+      expect(post.callCount).toBe(2)
+    })
   })
 
   describe('when using a keyId', () => {

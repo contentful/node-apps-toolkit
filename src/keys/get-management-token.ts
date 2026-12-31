@@ -116,7 +116,10 @@ export const createGetManagementToken = (
         // Internally expire cached tokens a bit earlier to make sure token isn't expired on arrival
         const safetyMargin = 10
         const ttlSeconds = decoded.exp - Math.floor(Date.now() / 1000) - safetyMargin
-        cache.set(cacheKey, ott, { ttl: ttlSeconds })
+        if (ttlSeconds > 0) {
+          // lru-cache ttl is in milliseconds
+          cache.set(cacheKey, ott, { ttl: ttlSeconds * 1000 })
+        }
       }
     }
 
